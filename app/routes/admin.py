@@ -741,7 +741,15 @@ def landmark_transactions():
     payments = []
     try:
         from app.services.landmark_transforms import format_datetime
-        payments = get_admin_landmark_pending_payments(token) or []
+        response = get_admin_landmark_pending_payments(token)
+        # API versions have returned both a bare list and an envelope.
+        if isinstance(response, dict):
+            payments = response.get("payments") or response.get("items") or response.get("data") or []
+        elif isinstance(response, list):
+            payments = response
+        else:
+            payments = []
+        payments = [payment for payment in payments if isinstance(payment, dict)]
         _payment_user_ids(payments, token)
         payments = _landmark_subscribers(payments, token)
         for payment in payments:
