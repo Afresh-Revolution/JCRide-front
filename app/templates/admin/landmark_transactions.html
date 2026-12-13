@@ -41,7 +41,7 @@
           <td style="padding:10px;white-space:nowrap;">{{ p.created_at_display }}</td>
           <td style="padding:10px;">{{ 'Fixed Route' if p.plan_type == 'fixed_route' else 'KM Pack' }}</td>
           <td style="padding:10px;">{{ p.provider|capitalize }}</td>
-          <td style="padding:10px;">&#8358;{{ '{:,.0f}'.format(p.amount_ngn) }}</td>
+          <td style="padding:10px;">&#8358;{{ '{:,.0f}'.format((p.amount_ngn or p.amount or 0)|float) }}</td>
           <td style="padding:10px;"><span class="lm-badge is-pending">{{ p.status|capitalize }}</span></td>
           <td style="padding:10px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
