@@ -14,7 +14,7 @@ from functools import wraps
 import secrets
 import hmac
 
-from flask import Blueprint, flash, get_flashed_messages, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, get_flashed_messages, jsonify, redirect, render_template, request, session, url_for
 
 from app.services.api_client import (
     ApiError,
@@ -503,6 +503,9 @@ def api_announcements():
         return jsonify(send_admin_announcement(_admin_token(), payload))
     except ApiError as exc:
         return jsonify({"message": exc.message}), exc.status_code
+    except Exception:
+        current_app.logger.exception("Admin announcement send failed")
+        return jsonify({"message": "Announcements are temporarily unavailable. Please try again."}), 502
 
 
 @admin_bp.route("/api/announcements", methods=["GET"])
@@ -516,6 +519,9 @@ def api_announcements_list():
         ))
     except ApiError as exc:
         return jsonify({"message": exc.message}), exc.status_code
+    except Exception:
+        current_app.logger.exception("Admin announcements could not be loaded")
+        return jsonify({"message": "Announcements are temporarily unavailable. Please try again."}), 502
 
 
 @admin_bp.route("/api/announcements/<announcement_id>", methods=["PATCH"])
@@ -526,6 +532,9 @@ def api_announcement_update(announcement_id):
         return jsonify(update_admin_announcement(_admin_token(), announcement_id, payload))
     except ApiError as exc:
         return jsonify({"message": exc.message}), exc.status_code
+    except Exception:
+        current_app.logger.exception("Admin announcement update failed")
+        return jsonify({"message": "Announcements are temporarily unavailable. Please try again."}), 502
 
 
 @admin_bp.route("/api/announcements/<announcement_id>", methods=["DELETE"])
@@ -535,6 +544,9 @@ def api_announcement_delete(announcement_id):
         return jsonify(delete_admin_announcement(_admin_token(), announcement_id))
     except ApiError as exc:
         return jsonify({"message": exc.message}), exc.status_code
+    except Exception:
+        current_app.logger.exception("Admin announcement delete failed")
+        return jsonify({"message": "Announcements are temporarily unavailable. Please try again."}), 502
 
 
 @admin_bp.route("/notifications")
