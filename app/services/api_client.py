@@ -46,7 +46,7 @@ def _connection_error_message(api_urls: list[str], exc: RequestException | None)
     if isinstance(exc, (ReadTimeout, Timeout)) or "timed out" in detail.lower():
         return (
             f"Backend did not respond in time ({tried}). "
-            "On Render free tier the server may be waking up-wait a moment and try again."
+            "Check that the configured API URL is reachable from this server and try again."
         )
     return f"Could not reach API ({tried}). Details: {detail}"
 
@@ -1769,6 +1769,26 @@ def mark_admin_ops_notifications_read(token):
 
 def send_admin_announcement(token, payload):
     return _request("POST", f"{API_PREFIX}/admin/announcements", token=token, json=payload)
+
+
+def list_admin_announcements(token, page=1, limit=50):
+    return _request(
+        "GET", f"{API_PREFIX}/admin/announcements", token=token,
+        params={"page": page, "limit": limit},
+    )
+
+
+def update_admin_announcement(token, announcement_id, payload):
+    return _request(
+        "PATCH", f"{API_PREFIX}/admin/announcements/{announcement_id}",
+        token=token, json=payload,
+    )
+
+
+def delete_admin_announcement(token, announcement_id):
+    return _request(
+        "DELETE", f"{API_PREFIX}/admin/announcements/{announcement_id}", token=token
+    )
 
 
 def get_admin_ops_notification_settings(token):

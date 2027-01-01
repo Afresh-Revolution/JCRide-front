@@ -1282,3 +1282,37 @@ body.admin-body a {
   font-size: 0.8125rem;
   cursor: pointer;
 }
+
+.announcement-history-card {
+  margin-top: 1rem;
+}
+
+.announcement-history__item {
+  padding: 1rem 0;
+  border-top: 1px solid var(--dash-border, #e5e7eb);
+}
+
+.announcement-history__item h3,
+.announcement-history__item p {
+  margin: 0 0 0.5rem;
+}
+
+.announcement-history__item small {
+  color: var(--dash-muted, #6b7280);
+}
+
+.announcement-history__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.announcement-history__actions button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--dash-border, #e5e7eb);
+  border-radius: 0.5rem;
+  background: var(--dash-card, #fff);
+  color: var(--dash-text, #111827);
+  font: inherit;
+  cursor: pointer;
+}

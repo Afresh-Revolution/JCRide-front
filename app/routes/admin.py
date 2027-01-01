@@ -68,6 +68,9 @@ from app.services.api_client import (
     get_admin_ops_notifications,
     mark_admin_ops_notifications_read,
     send_admin_announcement,
+    list_admin_announcements,
+    update_admin_announcement,
+    delete_admin_announcement,
     get_admin_ops_notification_settings,
     update_admin_ops_notification_settings,
     get_admin_platform_settings,
@@ -478,6 +481,38 @@ def api_announcements():
     payload = request.get_json(silent=True) or {}
     try:
         return jsonify(send_admin_announcement(_admin_token(), payload))
+    except ApiError as exc:
+        return jsonify({"message": exc.message}), exc.status_code
+
+
+@admin_bp.route("/api/announcements", methods=["GET"])
+@admin_required
+def api_announcements_list():
+    try:
+        return jsonify(list_admin_announcements(
+            _admin_token(),
+            page=request.args.get("page", 1, type=int),
+            limit=request.args.get("limit", 50, type=int),
+        ))
+    except ApiError as exc:
+        return jsonify({"message": exc.message}), exc.status_code
+
+
+@admin_bp.route("/api/announcements/<announcement_id>", methods=["PATCH"])
+@admin_required
+def api_announcement_update(announcement_id):
+    payload = request.get_json(silent=True) or {}
+    try:
+        return jsonify(update_admin_announcement(_admin_token(), announcement_id, payload))
+    except ApiError as exc:
+        return jsonify({"message": exc.message}), exc.status_code
+
+
+@admin_bp.route("/api/announcements/<announcement_id>", methods=["DELETE"])
+@admin_required
+def api_announcement_delete(announcement_id):
+    try:
+        return jsonify(delete_admin_announcement(_admin_token(), announcement_id))
     except ApiError as exc:
         return jsonify({"message": exc.message}), exc.status_code
 

@@ -34,6 +34,11 @@
     <p id="announcement-status" class="announcement-status" role="status"></p>
   </form>
 </section>
+<section class="dash-card announcement-card announcement-history-card">
+  <h2 class="dash-card__title">Recent announcements</h2>
+  <p class="dash-card__subtitle">Edit and delete update recipients’ saved inbox announcements. Push notifications already delivered to devices cannot be recalled.</p>
+  <div id="announcement-history" class="announcement-history" aria-live="polite"><p>Loading announcements…</p></div>
+</section>
 <script>
 (function () {
   var form = document.getElementById('announcement-form');
@@ -42,6 +47,7 @@
   var search = document.getElementById('announcement-search');
   var results = document.getElementById('announcement-results');
   var status = document.getElementById('announcement-status');
+  var history = document.getElementById('announcement-history');
   var picked = new Map();
 
   function renderPicked() {
@@ -52,6 +58,61 @@
     if (!list) return;
     list.innerHTML = chips || '<span>No one selected yet.</span>';
   }
+
+  function loadAnnouncements() {
+    fetch('/admin/api/announcements?page=1&limit=50', { credentials: 'same-origin' })
+      .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+      .then(function (result) {
+        if (!result.ok) throw new Error(result.data.message || 'Could not load announcements.');
+        var items = result.data.announcements || [];
+        history.innerHTML = '';
+        if (!items.length) { history.textContent = 'No announcements sent yet.'; return; }
+        items.forEach(function (entry) {
+          var item = document.createElement('article');
+          item.className = 'announcement-history__item';
+          var heading = document.createElement('h3'); heading.textContent = entry.title;
+          var message = document.createElement('p'); message.textContent = entry.body;
+          var meta = document.createElement('small');
+          meta.textContent = 'Sent to ' + entry.sent + ' people · ' + new Date(entry.created_at).toLocaleString();
+          var actions = document.createElement('div'); actions.className = 'announcement-history__actions';
+          if (!entry.managed) {
+            var legacy = document.createElement('small');
+            legacy.textContent = 'Sent before announcement management was enabled. This entry is read only.';
+            item.appendChild(heading); item.appendChild(message); item.appendChild(meta); item.appendChild(legacy);
+            history.appendChild(item);
+            return;
+          }
+          var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit';
+          edit.addEventListener('click', function () {
+            var title = window.prompt('Edit announcement title', entry.title);
+            if (title === null) return;
+            var body = window.prompt('Edit announcement message', entry.body);
+            if (body === null) return;
+            fetch('/admin/api/announcements/' + encodeURIComponent(entry.id), {
+              method: 'PATCH', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: title.trim(), body: body.trim() })
+            }).then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+              .then(function (result) { if (!result.ok) throw new Error(result.data.message || 'Could not update announcement.'); loadAnnouncements(); })
+              .catch(function (err) { window.alert(err.message); });
+          });
+          var remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete';
+          remove.addEventListener('click', function () {
+            if (!window.confirm('Delete this announcement from all recipients’ inboxes?')) return;
+            fetch('/admin/api/announcements/' + encodeURIComponent(entry.id), { method: 'DELETE', credentials: 'same-origin' })
+              .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+              .then(function (result) { if (!result.ok) throw new Error(result.data.message || 'Could not delete announcement.'); loadAnnouncements(); })
+              .catch(function (err) { window.alert(err.message); });
+          });
+          actions.appendChild(edit); actions.appendChild(remove);
+          item.appendChild(heading); item.appendChild(message); item.appendChild(meta); item.appendChild(actions);
+          history.appendChild(item);
+        });
+      })
+      .catch(function (err) { history.textContent = err.message || 'Could not load announcements.'; });
+  }
+
+  loadAnnouncements();
 
   audience.addEventListener('change', function () {
     var selected = audience.value === 'selected';
@@ -117,7 +178,10 @@
         status.textContent = result.ok
           ? 'Sent to ' + (result.data.sent || 0) + ' people.'
           : (result.data.message || 'Could not send.');
-        if (result.ok) form.reset();
+        if (result.ok) {
+          form.reset();
+          loadAnnouncements();
+        }
       })
       .catch(function () { status.textContent = 'Could not send.'; });
   });
