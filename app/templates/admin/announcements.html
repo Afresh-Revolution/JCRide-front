@@ -37,7 +37,7 @@
 <section class="dash-card announcement-card announcement-history-card">
   <h2 class="dash-card__title">Recent announcements</h2>
   <p class="dash-card__subtitle">Edit and delete update recipients’ saved inbox announcements. Push notifications already delivered to devices cannot be recalled.</p>
-  <div id="announcement-history" class="announcement-history" aria-live="polite"><p>Loading announcements…</p></div>
+  <div id="announcement-history" class="announcement-history" aria-live="polite" aria-busy="true"><p class="announcement-state announcement-state--loading">Loading announcements…</p></div>
 </section>
 <script>
 (function () {
@@ -66,7 +66,8 @@
         if (!result.ok) throw new Error(result.data.message || 'Could not load announcements.');
         var items = result.data.announcements || [];
         history.innerHTML = '';
-        if (!items.length) { history.textContent = 'No announcements sent yet.'; return; }
+        history.setAttribute('aria-busy', 'false');
+        if (!items.length) { history.innerHTML = '<p class="announcement-state">No announcements sent yet.</p>'; return; }
         items.forEach(function (entry) {
           var item = document.createElement('article');
           item.className = 'announcement-history__item';
@@ -109,7 +110,18 @@
           history.appendChild(item);
         });
       })
-      .catch(function (err) { history.textContent = err.message || 'Could not load announcements.'; });
+      .catch(function (err) {
+        history.setAttribute('aria-busy', 'false');
+        history.innerHTML = '';
+        var state = document.createElement('p');
+        state.className = 'announcement-state announcement-state--error';
+        state.textContent = err.message || 'Could not load announcements.';
+        history.appendChild(state);
+        var retry = document.createElement('button');
+        retry.type = 'button'; retry.className = 'announcement-retry'; retry.textContent = 'Try again';
+        retry.addEventListener('click', loadAnnouncements);
+        history.appendChild(retry);
+      });
   }
 
   loadAnnouncements();
