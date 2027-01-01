@@ -17,7 +17,7 @@ load_dotenv(ENV_PATH, override=True)
 
 _FILE_ENV: dict[str, str | None] = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
 
-DEFAULT_DEPLOYED_API_URL = "https://jcride-back.onrender.com"
+DEFAULT_DEPLOYED_API_URL = "https://app.josride.com"
 
 
 def _normalize_url(url: str) -> str:
@@ -36,7 +36,7 @@ def _parse_url_list(raw: str | None) -> list[str]:
 
 
 def get_deployed_api_url() -> str:
-    """Deployed JosRide-back URL (Render, etc.). Used when local API is unavailable."""
+    """Configured public JosRide API URL, used when local API is unavailable."""
     url = _FILE_ENV.get("DEPLOYED_API_URL") or os.getenv("DEPLOYED_API_URL")
     if url:
         return _normalize_url(url)
